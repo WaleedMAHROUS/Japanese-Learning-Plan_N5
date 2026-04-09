@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12-Week Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-300">
+
+    <button id="theme-toggle" class="fixed top-4 right-4 p-2 rounded-lg bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-300 dark:hover:bg-gray-700 focus:outline-none transition-colors border border-gray-300 dark:border-gray-600 z-50">
+        <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+        <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+    </button>
+
+    <div class="max-w-3xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-black tracking-tight text-gray-900 dark:text-white mb-2 transition-colors">12-WEEK PROTOCOL</h1>
+            <p class="text-gray-500 dark:text-gray-400 text-sm transition-colors">Consistent execution dictates outcome.</p>
+        </header>
+
+        <!-- Progress Overview -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-xl mb-8 border border-gray-200 dark:border-gray-700 transition-colors">
+            <div class="flex justify-between items-end mb-2">
+                <span class="text-sm font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider transition-colors">Completion</span>
+                <span id="progress-text" class="text-2xl font-bold text-blue-600 dark:text-blue-400 transition-colors">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden transition-colors">
+                <div id="progress-bar" class="bg-blue-600 dark:bg-blue-500 h-3 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+            <div id="connection-status" class="mt-4 text-xs text-right text-gray-500 dark:text-gray-400 font-mono transition-colors opacity-0 transition-opacity duration-300">
+                Data saved locally.
+            </div>
+        </div>
+
+        <!-- Dynamic Grid Container -->
+        <div id="tracker-container" class="space-y-6">
+            <!-- Weeks will be injected here via JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'jlpt_n5_protocol_state';
+        let progressData = {};
+        const statusEl = document.getElementById('connection-status');
+        let saveTimeout;
+
+        const dailyTasks = {
+            w1d1: "Learn hiragana あ to お, か to こ using Tofugu kana guide and MLC charts.",
+            w1d2: "Learn hiragana さ to そ, た to と using the same sources.",
+            w1d3: "Learn hiragana な to の, は to ほ.",
+            w1d4: "Learn hiragana ま to も, や to よ.",
+            w1d5: "Learn hiragana ら to ろ, わ, を, ん.",
+            w1d6: "Review all hiragana with quizzes and writing drills from MLC.",
+            w1d7: "Light review and self-test using kana practice from Tofugu.",
+            w2d1: "Learn katakana ア to オ, カ to コ.",
+            w2d2: "Learn katakana サ to ソ, タ to ト.",
+            w2d3: "Learn katakana ナ to ノ, ハ to ホ.",
+            w2d4: "Learn katakana マ to モ, ヤ to ヨ.",
+            w2d5: "Learn katakana ラ to ロ, ワ, ヲ, ン.",
+            w2d6: "Review both kana sets and practice reading simple words.",
+            w2d7: "Do a mixed kana quiz and start basic greetings from Nihongo Ichiban.",
+            w3d1: "Study です, ます, and sentence order using Genki resources.",
+            w3d2: "Study は, が, を, に, で with examples.",
+            w3d3: "Study question forms and short answers.",
+            w3d4: "Study adjectives and basic description patterns.",
+            w3d5: "Study verbs in present tense and common daily actions.",
+            w3d6: "Review all Week 3 grammar with Genki self-study drills.",
+            w3d7: "Do a short reading set from JLPT Sensei or Nihongo Ichiban.",
+            w4d1: "Learn 20 to 30 beginner nouns from JLPT Sensei or Nihongo Ichiban.",
+            w4d2: "Learn family and time vocabulary.",
+            w4d3: "Learn places, school, and daily life words.",
+            w4d4: "Learn common verbs.",
+            w4d5: "Learn adjectives and common expressions.",
+            w4d6: "Review all vocabulary with flashcards and mixed quizzes.",
+            w4d7: "Mini test on kana, grammar, and vocabulary.",
+            w5d1: "Study location and existence patterns like あります, います.",
+            w5d2: "Study これ, それ, あれ, どれ.",
+            w5d3: "Study demonstratives ここ, そこ, あそこ, どこ.",
+            w5d4: "Study numbers, counters, and time expressions.",
+            w5d5: "Study frequency and daily schedule expressions.",
+            w5d6: "Review the week with Genki exercises and flashcards.",
+            w5d7: "Do a short listening set from official sample materials.",
+            w6d1: "Start beginner kanji using Nihongo Ichiban N5 kanji material.",
+            w6d2: "Continue kanji with readings and common vocabulary.",
+            w6d3: "Review kanji in sets of 5 to 10.",
+            w6d4: "Add more kanji and write meanings from memory.",
+            w6d5: "Mix kanji review with vocabulary.",
+            w6d6: "Do a kanji quiz and correction session.",
+            w6d7: "Review weak kanji and grammar points.",
+            w7d1: "Read very short N5 passages from JLPT Sensei.",
+            w7d2: "Read simple family, school, and shopping texts.",
+            w7d3: "Read signs, schedules, and notices.",
+            w7d4: "Read short dialogues and answer questions.",
+            w7d5: "Review unknown vocabulary from reading.",
+            w7d6: "Take a timed reading quiz.",
+            w7d7: "Review all errors from the timed quiz.",
+            w8d1: "Listen to short beginner Japanese audio and identify key words.",
+            w8d2: "Practice numbers, time, and everyday phrases in audio form.",
+            w8d3: "Listen to short question-answer dialogues.",
+            w8d4: "Repeat and shadow simple sentences.",
+            w8d5: "Do a listening quiz from official sample material.",
+            w8d6: "Review wrong answers and note recurring words.",
+            w8d7: "Light review day.",
+            w9d1: "Review kana, grammar, and vocabulary from Weeks 1 to 8.",
+            w9d2: "Review kanji and reading together.",
+            w9d3: "Review particles and sentence patterns.",
+            w9d4: "Do mixed drills from Genki resources.",
+            w9d5: "Do a vocabulary speed review.",
+            w9d6: "Take one official-style mock set.",
+            w9d7: "Correct mistakes carefully.",
+            w10d1: "Take a full N5 practice test.",
+            w10d2: "Review vocabulary mistakes.",
+            w10d3: "Review grammar mistakes.",
+            w10d4: "Review kanji mistakes.",
+            w10d5: "Review listening mistakes.",
+            w10d6: "Retake weak sections.",
+            w10d7: "Light review day.",
+            w11d1: "Relearn your weakest grammar points.",
+            w11d2: "Relearn your weakest kanji set.",
+            w11d3: "Relearn your weakest vocabulary set.",
+            w11d4: "Read two short passages and time yourself.",
+            w11d5: "Do a listening-only session.",
+            w11d6: "Take another full practice test.",
+            w11d7: "Correct everything you missed.",
+            w12d1: "Review all kana.",
+            w12d2: "Review all core grammar.",
+            w12d3: "Review all core vocabulary.",
+            w12d4: "Review all core kanji.",
+            w12d5: "Take one last full mock test.",
+            w12d6: "Review only mistakes from the mock test.",
+            w12d7: "Rest, light reading, and confidence review."
+        };
+
+        function initApp() {
+            loadData();
+            renderGrid();
+            syncUIToData();
+        }
+
+        function loadData() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    progressData = JSON.parse(stored);
+                }
+            } catch (error) {
+                console.error("Failed to load data from local storage:", error);
+                progressData = {};
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData));
+                showSaveConfirmation();
+            } catch (error) {
+                console.error("Failed to save data to local storage:", error);
+                statusEl.innerText = "Error: Storage full or disabled.";
+                statusEl.classList.add('text-red-500', 'opacity-100');
+                statusEl.classList.remove('text-gray-500', 'dark:text-gray-400');
+            }
+        }
+
+        function showSaveConfirmation() {
+            statusEl.innerText = "Data saved locally.";
+            statusEl.classList.remove('text-red-500');
+            statusEl.classList.add('text-gray-500', 'dark:text-gray-400', 'opacity-100');
+            
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                statusEl.classList.remove('opacity-100');
+            }, 2000);
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('tracker-container');
+            let html = '';
+            
+            for (let w = 1; w <= 12; w++) {
+                html += `
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-6 shadow-md border border-gray-200 dark:border-gray-700 transition-colors">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 border-b border-gray-200 dark:border-gray-700 pb-2 transition-colors">Week ${w}</h2>
+                    <div class="space-y-3">
+                `;
+                
+                for (let d = 1; d <= 7; d++) {
+                    const id = `w${w}d${d}`;
+                    const absoluteDay = ((w - 1) * 7) + d;
+                    const taskText = dailyTasks[id] || "Rest or review.";
+                    
+                    html += `
+                        <label class="flex items-start gap-4 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 dark:bg-gray-700/50 dark:hover:bg-gray-700 transition-colors cursor-pointer border border-gray-200 dark:border-gray-600 group">
+                            <div class="relative flex-shrink-0 mt-0.5">
+                                <input type="checkbox" id="${id}" data-week="${w}" data-day="${d}"
+                                       class="day-checkbox peer appearance-none w-6 h-6 border-2 border-gray-300 dark:border-gray-500 rounded checked:bg-blue-600 checked:border-blue-600 dark:checked:bg-blue-600 dark:checked:border-blue-600 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-800">
+                                <svg class="absolute inset-0 w-6 h-6 p-1 pointer-events-none text-white hidden peer-checked:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="flex-1 text-gray-700 dark:text-gray-300 group-has-[:checked]:text-gray-400 dark:group-has-[:checked]:text-gray-500 group-has-[:checked]:line-through transition-all">
+                                <span class="text-xs font-bold text-blue-600 dark:text-blue-400 block mb-1 group-has-[:checked]:text-gray-400 dark:group-has-[:checked]:text-gray-600 transition-colors">Day ${absoluteDay}</span>
+                                <span class="text-sm sm:text-base leading-snug">${taskText}</span>
+                            </div>
+                        </label>
+                    `;
+                }
+                html += `</div></div>`;
+            }
+            container.innerHTML = html;
+
+            document.querySelectorAll('.day-checkbox').forEach(box => {
+                box.addEventListener('change', (e) => {
+                    const w = e.target.dataset.week;
+                    const d = e.target.dataset.day;
+                    const key = `w${w}d${d}`;
+                    progressData[key] = e.target.checked;
+                    updateProgressMetrics();
+                    saveData();
+                });
+            });
+        }
+
+        function syncUIToData() {
+            document.querySelectorAll('.day-checkbox').forEach(box => {
+                const w = box.dataset.week;
+                const d = box.dataset.day;
+                const key = `w${w}d${d}`;
+                box.checked = progressData[key] || false;
+            });
+            updateProgressMetrics();
+        }
+
+        function updateProgressMetrics() {
+            const totalDays = 12 * 7;
+            let completedDays = 0;
+            
+            for (let w = 1; w <= 12; w++) {
+                for (let d = 1; d <= 7; d++) {
+                    if (progressData[`w${w}d${d}`]) {
+                        completedDays++;
+                    }
+                }
+            }
+            
+            const percentage = (completedDays / totalDays) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('progress-text').innerText = `${Math.round(percentage)}%`;
+        }
+
+        // Theme Toggle Logic
+        const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
+        const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+
+        function setTheme(isDark) {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                themeToggleLightIcon.classList.remove('hidden');
+                themeToggleDarkIcon.classList.add('hidden');
+                localStorage.setItem('color-theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeToggleLightIcon.classList.add('hidden');
+                themeToggleDarkIcon.classList.remove('hidden');
+                localStorage.setItem('color-theme', 'light');
+            }
+        }
+
+        // Check preferences on load
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            setTheme(true);
+        } else {
+            setTheme(false);
+        }
+
+        themeToggleBtn.addEventListener('click', function() {
+            setTheme(!document.documentElement.classList.contains('dark'));
+        });
+
+        // Initialize the application
+        initApp();
+    </script>
+</body>
+</html>
